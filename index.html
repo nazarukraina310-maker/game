@@ -1,96 +1,334 @@
 <!doctype html>
 <html lang="uk">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Спіймай кружечок</title>
-<meta name="claude:search" content="Неонова міні-гра: на кожну кульку є 20 секунд, спіймана кулька дає 10 балів. Якщо час вийшов, гра закінчується.">
-<style>
-:root{--bg:#07031a;--field:#0d0628;--ink:#e8fbff;--dot:#ff2bd6;--line:#00f0ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
-html,body{height:100%;margin:0}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;padding:16px;max-width:640px;margin:0 auto}
-header{text-shadow:0 0 6px var(--line),0 0 18px var(--line);display:flex;justify-content:space-between;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
-#field{position:relative;flex:1;min-height:300px;background:var(--field);border:3px solid var(--line);box-shadow:0 0 8px var(--line),0 0 24px var(--line),inset 0 0 30px rgba(0,240,255,.35);border-radius:20px;overflow:hidden;touch-action:manipulation}
-button{font:inherit;cursor:pointer;border:0}
-#dot{position:absolute;width:64px;height:64px;border-radius:50%;background:var(--dot);box-shadow:0 0 10px #fff,0 0 24px var(--dot),0 0 55px var(--dot)}
-#msg{text-shadow:0 0 8px var(--dot),0 0 20px var(--dot);font-size:1.15rem}
-#panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:16px}
-#start{background:transparent;color:var(--ink);border:2px solid var(--dot);box-shadow:0 0 12px var(--dot),inset 0 0 12px var(--dot);padding:14px 28px;border-radius:999px;font-weight:700}
-[hidden]{display:none!important}
-header{flex-wrap:wrap;gap:8px}
-#toast{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));z-index:5;pointer-events:none;text-align:center;font-size:2rem;font-weight:800;color:#ffe600;text-shadow:0 0 10px #ffe600,0 0 30px #ffb300}
-#toast b{display:block;font-size:8rem;line-height:1.1}
-#toast.slide{animation:slide 2.5s ease-in-out forwards}
-#toast:not(.slide){display:none}
-@keyframes slide{from{transform:translateY(-120%);opacity:0}25%{opacity:1}75%{transform:translateY(25vh);opacity:1}to{transform:translateY(60vh);opacity:0}}
-@media (prefers-reduced-motion:reduce){@keyframes slide{from,to{transform:none}}}
-</style>
-</head>
-<body>
-<header><span>Бали: <b id="score">0</b></span><span>★ Нагороди: <b id="awards">0</b></span><span>Час: <b id="time">20</b> с</span></header>
-<div id="toast" role="status"></div>
-<div id="field">
-  <button id="dot" aria-label="Кружечок" hidden></button>
-  <div id="panel">
-    <div id="msg" role="status">На кожну кульку є 20 секунд. Не встигнеш — гра закінчиться</div>
-    <button id="start">Почати гру</button>
-  </div>
-</div>
-<script>
-const $ = id => document.getElementById(id);
-const field = $('field'), dot = $('dot'), panel = $('panel');
-let score = 0, end = 0, timer = null;
 
-function move() {
-  dot.style.left = Math.random() * (field.clientWidth - 64) + 'px';
-  dot.style.top = Math.random() * (field.clientHeight - 64) + 'px';
-}
-function tick() {
-  const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-  $('time').textContent = left;
-  if (left === 0) finish();
-}
-function finish() {
-  clearInterval(timer);
-  dot.hidden = true;
-  panel.hidden = false;
-  $('msg').textContent = 'Час вийшов! Твій результат: ' + score + ' балів, нагород: ' + Math.floor(score / 100);
-  $('start').textContent = 'Грати ще раз';
-}
-$('start').onclick = () => {
-  score = 0;
-  $('awards').textContent = 0;
-  $('toast').textContent = '';
-  $('toast').className = '';
-  $('score').textContent = 0;
-  $('time').textContent = 20;
-  end = Date.now() + 20000;
-  panel.hidden = true;
-  dot.hidden = false;
-  move();
-  clearInterval(timer);
-  timer = setInterval(tick, 100);
-};
-dot.onpointerdown = dot.onclick = e => {
-  // pointerdown для миші й дотику, click (detail 0) для клавіатури
-  if (e.type === 'click' && e.detail !== 0) return;
-  if (Date.now() >= end) return;
-  score += 10;
-  $('score').textContent = score;
-  const awards = Math.floor(score / 100);
-  $('awards').textContent = awards;
-  if (score % 100 === 0) {
-    const t = $('toast');
-    t.innerHTML = '<b>★</b>Нова нагорода!';
-    t.className = '';
-    void t.offsetWidth;
-    t.className = 'slide';
-  }
-  end = Date.now() + 20000;
-  $('time').textContent = 20;
-  move();
-};
-</script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Спіймай кружечок</title>
+  <meta name="claude:search"
+    content="Неонова міні-гра: на кожну кульку є 2 секунди, звичайна кулька дає 5 балів, а бонусна зелена після кожної нагороди дає 10. Якщо час вийшов, гра закінчується.">
+  <style>
+    :root {
+      --bg: #07031a;
+      --field: #0d0628;
+      --ink: #e8fbff;
+      --dot: #ff2bd6;
+      --line: #00f0ff;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      color-scheme: dark
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      max-width: 640px;
+      margin: 0 auto
+    }
+
+    header {
+      text-shadow: 0 0 6px var(--line), 0 0 18px var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums
+    }
+
+    #field {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      background: var(--field);
+      border: 3px solid var(--line);
+      box-shadow: 0 0 8px var(--line), 0 0 24px var(--line), inset 0 0 30px rgba(0, 240, 255, .35);
+      border-radius: 20px;
+      overflow: hidden;
+      touch-action: manipulation
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0
+    }
+
+    #dot {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--dot);
+      box-shadow: 0 0 10px #fff, 0 0 24px var(--dot), 0 0 55px var(--dot)
+    }
+
+    #msg {
+      text-shadow: 0 0 8px var(--dot), 0 0 20px var(--dot);
+      font-size: 1.15rem
+    }
+
+    #panel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      text-align: center;
+      padding: 16px
+    }
+
+    #start {
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--dot);
+      box-shadow: 0 0 12px var(--dot), inset 0 0 12px var(--dot);
+      padding: 14px 28px;
+      border-radius: 999px;
+      font-weight: 700
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    header {
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    #toast {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: calc(64px + env(safe-area-inset-top, 0px));
+      z-index: 5;
+      pointer-events: none;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #ffe600;
+      text-shadow: 0 0 10px #ffe600, 0 0 30px #ffb300
+    }
+
+    #toast b {
+      display: block;
+      font-size: 8rem;
+      line-height: 1.1
+    }
+
+    #toast.slide {
+      animation: slide 2.5s ease-in-out forwards
+    }
+
+    #toast:not(.slide) {
+      display: none
+    }
+
+    @keyframes slide {
+      from {
+        transform: translateY(-120%);
+        opacity: 0
+      }
+
+      25% {
+        opacity: 1
+      }
+
+      75% {
+        transform: translateY(25vh);
+        opacity: 1
+      }
+
+      to {
+        transform: translateY(60vh);
+        opacity: 0
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      @keyframes slide {
+
+        from,
+        to {
+          transform: none
+        }
+      }
+    }
+
+    #langs {
+      display: flex;
+      gap: 12px;
+      justify-content: center
+    }
+
+    #langs button {
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-weight: 700
+    }
+
+    #langs button[aria-pressed="true"] {
+      background: var(--line);
+      color: var(--bg)
+    }
+
+    #dot.bonus {
+      background: #39ff14;
+      box-shadow: 0 0 10px #fff, 0 0 24px #39ff14, 0 0 55px #39ff14
+    }
+
+    #dot.pop {
+      animation: pop .3s ease-out, pulse .7s .3s ease-in-out infinite alternate
+    }
+
+    @keyframes pop {
+      from {
+        scale: 0;
+        rotate: -180deg
+      }
+
+      70% {
+        scale: 1.25
+      }
+
+      to {
+        scale: 1
+      }
+    }
+
+    @keyframes pulse {
+      to {
+        scale: .82;
+        filter: hue-rotate(90deg)
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      #dot.pop {
+        animation: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="langs"><button data-lang="en" aria-pressed="false">English</button><button data-lang="hr"
+      aria-pressed="false">Hrvatski</button></div>
+  <header><span><span data-t="score"></span>: <b id="score">0</b></span><span>★ <span data-t="awards"></span>: <b
+        id="awards">0</b> <span id="secret" hidden>💎</span></span><span><span data-t="time"></span>: <b
+        id="time">2.0</b> <span data-t="sec"></span></span></header>
+  <div id="toast" role="status"></div>
+  <div id="field">
+    <button id="dot" aria-label="Кружечок" hidden></button>
+    <div id="panel">
+      <div id="msg" role="status">На кожну кульку є 20 секунд. Не встигнеш — гра закінчиться</div>
+      <button id="start">Почати гру</button>
+    </div>
+  </div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const field = $('field'), dot = $('dot'), panel = $('panel');
+    const LIMIT = 2000;
+    const T = {
+      uk: {title: 'Спіймай кружечок', score: 'Бали', awards: 'Нагороди', time: 'Час', sec: 'с', intro: 'На кожну кульку є 2 секунди. Не встигнеш — гра закінчиться', start: 'Почати гру', again: 'Грати ще раз', over: 'Час вийшов! Балів', got: 'нагород', new: 'Нова нагорода!', secret: 'Секретна нагорода!', dot: 'Кружечок'},
+      en: {title: 'Catch the circle', score: 'Score', awards: 'Awards', time: 'Time', sec: 's', intro: 'You have 2 seconds for each ball. Miss it and the game ends', start: 'Start game', again: 'Play again', over: 'Time is up! Score', got: 'awards', new: 'New award!', secret: 'Secret award!', dot: 'Circle'},
+      hr: {title: 'Uhvati kružić', score: 'Bodovi', awards: 'Nagrade', time: 'Vrijeme', sec: 's', intro: 'Za svaku lopticu imaš 2 sekunde. Ako ne stigneš, igra završava', start: 'Započni igru', again: 'Igraj ponovno', over: 'Vrijeme je isteklo! Bodovi', got: 'nagrade', new: 'Nova nagrada!', secret: 'Tajna nagrada!', dot: 'Kružić'}
+    };
+    let lang = 'uk', score = 0, end = 0, timer = null, over = false, prize = '', bonus = false;
+
+    function render() {
+      const t = T[lang];
+      document.documentElement.lang = lang;
+      document.title = t.title;
+      document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
+      document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+      dot.setAttribute('aria-label', t.dot);
+      $('msg').textContent = over ? t.over + ': ' + score + ', ' + t.got + ': ' + Math.floor(score / 100) : t.intro;
+      $('start').textContent = over ? t.again : t.start;
+      if (prize) $('toast').lastChild.textContent = t[prize];
+    }
+    document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+      lang = lang === b.dataset.lang ? 'uk' : b.dataset.lang;
+      render();
+    });
+    function move() {
+      dot.style.left = Math.random() * (field.clientWidth - 64) + 'px';
+      dot.style.top = Math.random() * (field.clientHeight - 64) + 'px';
+      dot.className = '';
+      void dot.offsetWidth;
+      dot.className = bonus ? 'pop bonus' : 'pop';
+      end = Date.now() + LIMIT;
+      $('time').textContent = (LIMIT / 1000).toFixed(1);
+    }
+    function tick() {
+      const left = Math.max(0, end - Date.now());
+      $('time').textContent = (left / 1000).toFixed(1);
+      if (left === 0) finish();
+    }
+    function finish() {
+      clearInterval(timer);
+      over = true;
+      dot.hidden = true;
+      panel.hidden = false;
+      render();
+    }
+    function reward(key, icon) {
+      prize = key;
+      const t = $('toast');
+      t.innerHTML = '<b>' + icon + '</b><span></span>';
+      t.lastChild.textContent = T[lang][key];
+      t.className = '';
+      void t.offsetWidth;
+      t.className = 'slide';
+    }
+    $('start').onclick = () => {
+      score = 0; over = false; prize = ''; bonus = false;
+      $('score').textContent = 0;
+      $('awards').textContent = 0;
+      $('secret').hidden = true;
+      $('toast').textContent = '';
+      $('toast').className = '';
+      panel.hidden = true;
+      dot.hidden = false;
+      move();
+      clearInterval(timer);
+      timer = setInterval(tick, 50);
+    };
+    dot.onpointerdown = dot.onclick = e => {
+      if (e.type === 'click' && e.detail !== 0) return;
+      if (over || Date.now() >= end) return;
+      const before = score;
+      score += bonus ? 10 : 5;
+      $('score').textContent = score;
+      $('awards').textContent = Math.floor(score / 100);
+      bonus = Math.floor(score / 100) > Math.floor(before / 100);
+      if (before < 1000 && score >= 1000) {$('secret').hidden = false; reward('secret', '💎');}
+      else if (bonus) reward('new', '★');
+      move();
+    };
+    render();
+  </script>
 </body>
+
 </html>
